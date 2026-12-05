@@ -79,7 +79,7 @@ export function AppShell({ rota, children }: { rota: Rota; children: React.React
       </aside>
 
       <div className="lg:pl-60">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/80 px-4 py-2 backdrop-blur">
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/80 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
           <div className="flex items-center gap-2 lg:hidden">
             <div className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Wallet className="size-3.5" />

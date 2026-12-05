@@ -39,6 +39,9 @@ O app abre com **dados de exemplo** (os cartões e pessoas da planilha). Em *Con
 - **Mês da fatura automático**: calculado pela data da compra e pelo fechamento do cartão. Dá para editar.
 - **Painel do Casal**: faturas totais, gastos fixos, total geral, total pago, restante, cota de cada um, **acerto do casal** (quem transfere quanto para quem), **quanto pagar a cada dono de cartão** (com “marcar fatura paga”), **parcelas a vencer** com saldo devedor e **projeção de 12 meses**.
 - **Contas recorrentes** com início e fim, pagas por PIX/boleto ou cobradas num cartão (nesse caso entram sozinhas na fatura).
+- **Registrar o acerto**: no Painel, "Registrar transferência" guarda o PIX entre vocês dois (quem, quanto, quando). O acerto do mês desconta o que já foi transferido e mostra **quitado ✓** quando zera.
+- **Desfazer**: toda inclusão, edição ou exclusão mostra um aviso com o botão **Desfazer** por alguns segundos (no lugar dos antigos "Tem certeza?"). Só a sua ação é revertida: o que o outro aparelho alterou nesse meio-tempo continua lá.
+- **App instalável (PWA)**: ícone na tela inicial, abre em tela cheia e funciona sem internet. Veja [Instalar no celular](#instalar-no-celular).
 - Dark mode, layout responsivo (barra inferior com microfone no celular) e persistência em LocalStorage ou na nuvem (Supabase), com login, convite para o casal, modo offline e atualização em tempo real.
 
 ## Arquitetura de dados
@@ -121,6 +124,8 @@ Sem configuração, o app roda no **modo local** (dados só no navegador). Com a
    Isso faz os links de confirmação e de "esqueci minha senha" abrirem o app.
 4. *(Opcional, recomendado para 2 pessoas)* Em **Authentication → Sign In / Providers → Email**, desligue **Confirm email**. Assim a conta funciona na hora, sem esperar o e-mail (o servidor de e-mail gratuito do Supabase envia poucos e-mails por hora).
 
+> **Já tinha rodado o `schema.sql` antes desta versão?** Rode só [`supabase/migrations/002_acertos.sql`](supabase/migrations/002_acertos.sql) no SQL Editor (cria a tabela das transferências). Enquanto não rodar, o app funciona, mas avisa no indicador de sincronização.
+
 ### 2. Ligar o app ao projeto
 
 Em **Project Settings → API** (ou no botão **Connect** no topo do painel), copie a **Project URL** e a chave pública (**anon public** ou **publishable**). Nunca use a `service_role`/`secret` no app.
@@ -141,6 +146,15 @@ Em **Project Settings → API** (ou no botão **Connect** no topo do painel), co
 - **Offline**: sem internet, tudo continua funcionando e fica guardado no aparelho. O ícone de nuvem no topo fica amarelo, e o envio acontece sozinho quando a conexão volta.
 - **Tempo real**: alterações feitas no outro celular aparecem sozinhas (Supabase Realtime), e o app também atualiza ao voltar para a aba.
 - **Testes**: `src/store/sync.pg.test.ts` roda a sincronização contra o `schema.sql` real num Postgres com RLS ativo. Ele é pulado por padrão; para rodar, aponte `PG_TEST_URL` para um banco descartável, por exemplo `PG_TEST_URL=postgres://postgres@localhost/teste npm test`.
+
+## Instalar no celular
+
+Com o app publicado (Vercel), abra o endereço no celular:
+
+- **Android (Chrome)**: em **Configurações → App no celular**, toque em **Instalar app** (ou menu ⋮ → *Instalar app*).
+- **iPhone (Safari)**: botão **Compartilhar** → **Adicionar à Tela de Início**.
+
+Quando sair uma versão nova, o app mostra "Nova versão disponível — **Atualizar**". O service worker (`public/sw.js`) só guarda os arquivos do próprio app; os dados do Supabase sempre vêm da rede (e do cache de sincronização quando offline). Ele só é ativado no build de produção, então `npm run dev` não é afetado.
 
 ## Smart Input: o que ele entende
 
