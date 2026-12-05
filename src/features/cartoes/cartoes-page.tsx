@@ -7,6 +7,7 @@ import { removerCartao, removerPessoa, salvarCartao, salvarPessoa } from '@/stor
 import { faturasDoMes } from '@/lib/finance';
 import { moeda, ROTULO_CURTO_RESPONSAVEL } from '@/lib/format';
 import { cn, uid } from '@/lib/utils';
+import { comDesfazer } from '@/lib/desfazer';
 import { useMes } from '@/components/shared/mes-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,9 +60,7 @@ export function CartoesPage() {
                     size="icon"
                     aria-label="Remover pessoa"
                     onClick={() => {
-                      if (!confirm(`Remover ${dono.nome}?`)) return;
-                      const erro = removerPessoa(dono.id);
-                      erro ? toast.error(erro) : toast.success('Pessoa removida');
+                      comDesfazer(() => removerPessoa(dono.id), 'Pessoa removida', dono.nome);
                     }}
                   >
                     <Trash2 />
@@ -105,9 +104,7 @@ export function CartoesPage() {
                             size="icon"
                             aria-label="Excluir"
                             onClick={() => {
-                              if (!confirm(`Excluir o cartão ${c.nome} de ${dono.nome}?`)) return;
-                              const erro = removerCartao(c.id);
-                              erro ? toast.error(erro) : toast.success('Cartão excluído');
+                              comDesfazer(() => removerCartao(c.id), 'Cartão excluído', `${c.nome} · ${dono.nome}`);
                             }}
                           >
                             <Trash2 />

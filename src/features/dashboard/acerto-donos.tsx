@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Check, ChevronDown, Users } from 'lucide-react';
 import type { AcertoDono } from '@/lib/finance';
 import { dataCurta, moeda } from '@/lib/format';
 import { definirStatusFatura } from '@/store/actions';
+import { comDesfazer } from '@/lib/desfazer';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -73,8 +73,11 @@ function LinhaDono({ d }: { d: AcertoDono }) {
                   size="sm"
                   variant={f.pago ? 'outline' : 'default'}
                   onClick={() => {
-                    definirStatusFatura(f.cartao.id, f.mes, f.pago ? 'aberto' : 'pago');
-                    toast.success(f.pago ? 'Fatura reaberta' : `Fatura ${f.cartao.nome} de ${d.dono.nome} paga`, { description: moeda(f.total) });
+                    comDesfazer(
+                      () => definirStatusFatura(f.cartao.id, f.mes, f.pago ? 'aberto' : 'pago'),
+                      f.pago ? 'Fatura reaberta' : `Fatura ${f.cartao.nome} de ${d.dono.nome} paga`,
+                      moeda(f.total),
+                    );
                   }}
                 >
                   {f.pago ? 'Reabrir' : <><Check /> Marcar paga</>}

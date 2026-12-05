@@ -6,6 +6,7 @@ import { salvarGasto } from '@/store/actions';
 import { hojeISO, mesDe, ratear } from '@/lib/finance';
 import { moeda, ROTULO_FORMA } from '@/lib/format';
 import { uid } from '@/lib/utils';
+import { comDesfazer } from '@/lib/desfazer';
 import { Field } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -62,8 +63,7 @@ export function GastoForm({ inicial, onSalvo }: { inicial?: GastoRascunho; onSal
       ...ratear(valor, responsavel),
       status,
     };
-    salvarGasto(g);
-    toast.success(inicial?.id ? 'Gasto atualizado' : 'Gasto lançado', { description: `${g.descricao} · ${moeda(valor)} no ${ROTULO_FORMA[forma]}` });
+    comDesfazer(() => salvarGasto(g), inicial?.id ? 'Gasto atualizado' : 'Gasto lançado', `${g.descricao} · ${moeda(valor)} no ${ROTULO_FORMA[forma]}`);
     onSalvo();
   }
 

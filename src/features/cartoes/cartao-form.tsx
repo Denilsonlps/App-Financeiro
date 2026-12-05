@@ -4,6 +4,7 @@ import type { Cartao, Responsavel } from '@/types';
 import { useAppState } from '@/store/store';
 import { salvarCartao, salvarPessoa } from '@/store/actions';
 import { uid } from '@/lib/utils';
+import { comDesfazer } from '@/lib/desfazer';
 import { Field } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -29,14 +30,15 @@ export function CartaoForm({ inicial, onSalvo }: { inicial?: Cartao; onSalvo: ()
   function salvar(e: React.FormEvent) {
     e.preventDefault();
     let dono = donoId;
+    let novoDono: { id: string; nome: string } | null = null;
     if (donoId === NOVA_PESSOA) {
       const n = novaPessoa.trim();
       if (!n) return void toast.error('Informe o nome do novo dono.');
       const existente = state.pessoas.find((p) => p.nome.toLowerCase() === n.toLowerCase());
       dono = existente?.id ?? uid();
-      if (!existente) salvarPessoa({ id: dono, nome: n, tipo: 'terceiro' });
+      if (!existente) novoDono = { id: dono, nome: n };
     }
-    salvarCartao({
+    const cartao = {
       id: inicial?.id ?? uid(),
       nome: nome.trim(),
       donoId: dono,
@@ -46,8 +48,14 @@ export function CartaoForm({ inicial, onSalvo }: { inicial?: Cartao; onSalvo: ()
       cor,
       apelidos: apelidos.split(',').map((a) => a.trim()).filter(Boolean),
       ativo: inicial?.ativo ?? true,
-    });
-    toast.success(inicial ? 'Cartão atualizado' : 'Cartão cadastrado');
+    };
+    comDesfazer(
+      () => {
+        if (novoDono) salvarPessoa({ ...novoDono, tipo: 'terceiro' });
+        salvarCartao(cartao);
+      },
+      inicial ? 'Cartão atualizado' : 'Cartão cadastrado',
+    );
     onSalvo();
   }
 

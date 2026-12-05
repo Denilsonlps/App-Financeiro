@@ -1,10 +1,10 @@
-import { toast } from 'sonner';
 import { Pause, Pencil, Play, Plus, Repeat, Trash2 } from 'lucide-react';
 import { useAppState } from '@/store/store';
 import { definirPagamentoRecorrente, removerRecorrente, salvarRecorrente } from '@/store/actions';
 import { recorrenteAtivaNoMes } from '@/lib/finance';
 import { mesCurto, mesLongo, moeda, ROTULO_FORMA } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { comDesfazer } from '@/lib/desfazer';
 import { useMes } from '@/components/shared/mes-context';
 import { useLancamento } from '@/features/smart-input/smart-input';
 import { Button } from '@/components/ui/button';
@@ -83,9 +83,7 @@ export function RecorrentesPage() {
                     size="icon"
                     aria-label="Excluir"
                     onClick={() => {
-                      if (!confirm(`Excluir "${c.descricao}" e o histórico de pagamentos?`)) return;
-                      removerRecorrente(c.id);
-                      toast.success('Conta excluída');
+                      comDesfazer(() => removerRecorrente(c.id), 'Conta excluída', c.descricao);
                     }}
                   >
                     <Trash2 />

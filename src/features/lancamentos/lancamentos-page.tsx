@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { CreditCard, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useAppState } from '@/store/store';
 import { definirStatusLancamento, removerCompra } from '@/store/actions';
 import { faturasDoMes } from '@/lib/finance';
 import { dataCurta, moeda } from '@/lib/format';
 import { normalizar } from '@/lib/utils';
+import { comDesfazer } from '@/lib/desfazer';
 import { useMes } from '@/components/shared/mes-context';
 import { useLancamento } from '@/features/smart-input/smart-input';
 import { Button } from '@/components/ui/button';
@@ -43,9 +43,8 @@ export function LancamentosPage() {
 
   function excluir(compraId: string) {
     const c = state.compras.find((x) => x.id === compraId);
-    if (!c || !confirm(`Excluir "${c.descricao}" e todas as ${c.parcelas} parcelas?`)) return;
-    removerCompra(compraId);
-    toast.success('Compra excluída');
+    if (!c) return;
+    comDesfazer(() => removerCompra(compraId), 'Compra excluída', `${c.descricao} · ${c.parcelas > 1 ? `${c.parcelas} parcelas` : moeda(c.valorTotal)}`);
   }
 
   return (

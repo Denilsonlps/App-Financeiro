@@ -1,8 +1,8 @@
-import { toast } from 'sonner';
 import { Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import { useAppState } from '@/store/store';
 import { definirStatusGasto, removerGasto } from '@/store/actions';
 import { dataCurta, moeda, ROTULO_FORMA } from '@/lib/format';
+import { comDesfazer } from '@/lib/desfazer';
 import { useMes } from '@/components/shared/mes-context';
 import { useLancamento } from '@/features/smart-input/smart-input';
 import { Button } from '@/components/ui/button';
@@ -61,9 +61,7 @@ export function GastosPage() {
                   size="icon"
                   aria-label="Excluir"
                   onClick={() => {
-                    if (!confirm(`Excluir "${g.descricao}"?`)) return;
-                    removerGasto(g.id);
-                    toast.success('Gasto excluído');
+                    comDesfazer(() => removerGasto(g.id), 'Gasto excluído', `${g.descricao} · ${moeda(g.valor)}`);
                   }}
                 >
                   <Trash2 />

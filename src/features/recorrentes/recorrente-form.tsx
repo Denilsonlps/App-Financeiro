@@ -6,6 +6,7 @@ import { salvarRecorrente } from '@/store/actions';
 import { mesAtual } from '@/lib/finance';
 import { moeda, ROTULO_FORMA } from '@/lib/format';
 import { uid } from '@/lib/utils';
+import { comDesfazer } from '@/lib/desfazer';
 import { Field } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -52,8 +53,7 @@ export function RecorrenteForm({ inicial, onSalvo }: { inicial?: RecorrenteRascu
       fim: fim || null,
       ativo: inicial?.ativo ?? true,
     };
-    salvarRecorrente(r);
-    toast.success(inicial?.id ? 'Conta atualizada' : 'Conta recorrente criada', { description: `${r.descricao} · ${moeda(valor)}/mês` });
+    comDesfazer(() => salvarRecorrente(r), inicial?.id ? 'Conta atualizada' : 'Conta recorrente criada', `${r.descricao} · ${moeda(valor)}/mês`);
     onSalvo();
   }
 

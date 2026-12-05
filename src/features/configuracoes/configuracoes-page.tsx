@@ -3,11 +3,13 @@ import { toast } from 'sonner';
 import { Database, Download, RotateCcw, Upload } from 'lucide-react';
 import { exportarJSON, importarJSON, restaurar } from '@/store/actions';
 import { useAppState } from '@/store/store';
+import { comDesfazer } from '@/lib/desfazer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/shared/page';
 import { CardNuvem } from '@/features/nuvem/card-nuvem';
 import { useNuvem } from '@/features/nuvem/nuvem-context';
+import { CardInstalar } from './card-instalar';
 
 export function ConfiguracoesPage() {
   const state = useAppState();
@@ -29,6 +31,7 @@ export function ConfiguracoesPage() {
     <div className="grid grid-cols-1 gap-4">
       <PageHeader title="Configurações" description="Conta, backup, restauração e dados de exemplo." />
       <CardNuvem />
+      <CardInstalar />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base"><Database className="size-4" /> Seus dados</CardTitle>
@@ -50,8 +53,8 @@ export function ConfiguracoesPage() {
               const f = e.target.files?.[0];
               if (!f) return;
               if (!confirm('Importar vai substituir todos os dados atuais.' + paraTodos + ' Continuar?')) return;
-              const erro = importarJSON(await f.text());
-              erro ? toast.error(erro) : toast.success('Backup importado');
+              const texto = await f.text();
+              comDesfazer(() => importarJSON(texto), 'Backup importado');
               e.target.value = '';
             }}
           />
@@ -63,10 +66,10 @@ export function ConfiguracoesPage() {
           <CardDescription>Restaurar os dados de exemplo ou começar com o app vazio (mantém Denilson e Hevellyn).</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => confirm('Substituir tudo pelos dados de exemplo?' + paraTodos) && (restaurar('demo'), toast.success('Dados de exemplo carregados'))}>
+          <Button variant="outline" onClick={() => confirm('Substituir tudo pelos dados de exemplo?' + paraTodos) && comDesfazer(() => restaurar('demo'), 'Dados de exemplo carregados')}>
             Carregar exemplo
           </Button>
-          <Button variant="destructive" onClick={() => confirm('Apagar TODOS os dados?' + paraTodos + ' Essa ação não pode ser desfeita.') && (restaurar('vazio'), toast.success('Tudo limpo'))}>
+          <Button variant="destructive" onClick={() => confirm('Apagar TODOS os dados?' + paraTodos) && comDesfazer(() => restaurar('vazio'), 'Tudo apagado', 'Toque em Desfazer para recuperar.')}>
             Começar do zero
           </Button>
         </CardContent>

@@ -6,6 +6,7 @@ import { salvarCompra } from '@/store/actions';
 import { calcularMesFatura, dividirParcelas, hojeISO, somarMeses } from '@/lib/finance';
 import { mesLongo, moeda } from '@/lib/format';
 import { uid } from '@/lib/utils';
+import { comDesfazer } from '@/lib/desfazer';
 import { Field } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -68,10 +69,11 @@ export function CompraForm({ inicial, onSalvo }: { inicial?: CompraRascunho; onS
       mesPrimeiraFatura: mesFatura,
       criadoEm: new Date().toISOString(),
     };
-    salvarCompra(compra);
-    toast.success(inicial?.id ? 'Compra atualizada' : 'Compra lançada', {
-      description: `${compra.descricao} · ${parcelas > 1 ? `${parcelas}x de ${moeda(valoresParcela[1] ?? valoresParcela[0])}` : moeda(valorTotal)}`,
-    });
+    comDesfazer(
+      () => salvarCompra(compra),
+      inicial?.id ? 'Compra atualizada' : 'Compra lançada',
+      `${compra.descricao} · ${parcelas > 1 ? `${parcelas}x de ${moeda(valoresParcela[1] ?? valoresParcela[0])}` : moeda(valorTotal)}`,
+    );
     onSalvo();
   }
 
