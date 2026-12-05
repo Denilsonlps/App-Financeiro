@@ -99,7 +99,8 @@ Object.assign(globalThis, {
 });
 
 // Importa depois dos mocks
-const { getState } = await import('./store');
+const { getState, setState } = await import('./store');
+const { inverter } = await import('./historico');
 const sync = await import('./sync');
 const acoes = await import('./actions');
 const { estadoDemo } = await import('./seed');
@@ -153,6 +154,7 @@ describe.skipIf(!URL_PG)('sincronização com o schema real (Postgres)', () => {
     acoes.salvarRecorrente({ ...getState().recorrentes[0], fim: '2027-03' });
     acoes.definirPagamentoRecorrente('r-luz', '2026-10', 'pago', 23456);
     acoes.salvarPessoa({ ...getState().pessoas.find((p) => p.id === 'p-ramon')!, apelidos: ['ramonzinho'] });
+    acoes.salvarAcerto({ id: 'ac-1', mes: '2026-10', data: '2026-10-28', de: 'hevellyn', para: 'denilson', valor: 137505, observacao: 'PIX' });
     await espera();
     await sync.enviar();
     expect(sync.temPendencias()).toBe(false);
@@ -165,6 +167,18 @@ describe.skipIf(!URL_PG)('sincronização com o schema real (Postgres)', () => {
     await sync.enviar();
     expect(await nuvemIgualLocal()).toBe(true);
     expect((await sync.carregarRemoto(lar)).lancamentos.filter((l) => l.compraId === compra.id)).toHaveLength(2);
+  });
+
+  it('desfazer uma exclusão também volta na nuvem', async () => {
+    const antes = getState();
+    const gasto = antes.gastos[0];
+    acoes.removerGasto(gasto.id);
+    const depois = getState();
+    await sync.enviar();
+    expect((await sync.carregarRemoto(lar)).gastos.some((g) => g.id === gasto.id)).toBe(false);
+    setState((atual) => inverter(antes, depois, atual));
+    await sync.enviar();
+    expect((await sync.carregarRemoto(lar)).gastos.find((g) => g.id === gasto.id)).toEqual(gasto);
   });
 
   it('a segunda pessoa entra com o código e vê os mesmos dados; estranhos não', async () => {
@@ -201,5 +215,19 @@ describe.skipIf(!URL_PG)('sincronização com o schema real (Postgres)', () => {
     await sync.enviar(); // conexão volta
     expect(sync.temPendencias()).toBe(false);
     expect((await sync.carregarRemoto(lar)).gastos.find((g) => g.id === 'g-hev')?.status).toBe('aberto');
+  });
+
+  it('banco sem a migração 002: carrega o resto e avisa ao registrar acerto', async () => {
+    const admin = new pg.Client({ connectionString: URL_PG });
+    await admin.connect();
+    await admin.query('drop table acertos');
+    await admin.end();
+    const remoto = await sync.carregarRemoto(lar);
+    expect(remoto.acertos).toEqual([]);
+    expect(remoto.compras.length).toBeGreaterThan(0);
+    acoes.salvarAcerto({ id: 'ac-2', mes: '2026-11', data: '2026-11-02', de: 'denilson', para: 'hevellyn', valor: 100 });
+    await sync.enviar();
+    expect(sync.temPendencias()).toBe(true);
+    expect(sync.lerErroSync()).toMatch(/002_acertos\.sql/);
   });
 });

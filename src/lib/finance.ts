@@ -5,6 +5,7 @@
  */
 import { addMonths, format, getDaysInMonth, parse } from 'date-fns';
 import type {
+  Acerto,
   AppState,
   Cartao,
   Centavos,
@@ -307,17 +308,22 @@ export function acertoPorDono(state: AppState, mes: Mes): AcertoDono[] {
 }
 
 export interface AcertoCasal {
-  /** Positivo: Hevellyn transfere para Denilson. Negativo: o contrário. */
+  /** Saldo do mês antes das transferências. Positivo: Hevellyn deve ao Denilson. */
   saldo: Centavos;
   denilsonAdiantou: Centavos; // cotas da Hevellyn pagas pelo Denilson
   hevellynAdiantou: Centavos; // cotas do Denilson pagas pela Hevellyn
+  /** Transferências registradas, no mesmo sinal do saldo (H→D positivo). */
+  transferido: Centavos;
+  /** O que ainda falta acertar. Positivo: Hevellyn → Denilson. */
+  restante: Centavos;
+  transferencias: Acerto[];
 }
 
 /**
  * Acerto entre os dois: quando um paga algo (fatura do próprio cartão, PIX,
  * conta recorrente) que tem cota do outro, o outro fica devendo essa cota.
  * Faturas de terceiros não geram transferência: cada um paga a própria cota
- * direto ao dono do cartão.
+ * direto ao dono do cartão. Transferências registradas abatem o saldo.
  */
 export function acertoCasal(state: AppState, mes: Mes): AcertoCasal {
   const integrantePorPessoa = new Map(state.pessoas.map((p) => [p.id, p.integrante]));
@@ -329,7 +335,10 @@ export function acertoCasal(state: AppState, mes: Mes): AcertoCasal {
     if (pagador === 'denilson') denilsonAdiantou += item.cotaHevellyn;
     if (pagador === 'hevellyn') hevellynAdiantou += item.cotaDenilson;
   }
-  return { saldo: denilsonAdiantou - hevellynAdiantou, denilsonAdiantou, hevellynAdiantou };
+  const saldo = denilsonAdiantou - hevellynAdiantou;
+  const transferencias = (state.acertos ?? []).filter((a) => a.mes === mes).sort((a, b) => a.data.localeCompare(b.data));
+  const transferido = soma(transferencias.map((a) => (a.de === 'hevellyn' ? a.valor : -a.valor)));
+  return { saldo, denilsonAdiantou, hevellynAdiantou, transferido, restante: saldo - transferido, transferencias };
 }
 
 // ---------------------------------------------------------------- Projeção

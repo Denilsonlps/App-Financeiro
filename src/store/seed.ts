@@ -65,6 +65,7 @@ export function estadoVazio(): AppState {
     recorrentes: [],
     pagamentosRecorrentes: [],
     categorias: [...CATEGORIAS_PADRAO],
+    acertos: [],
   };
 }
 
@@ -189,5 +190,6 @@ export function estadoDemo(): AppState {
     recorrentes,
     pagamentosRecorrentes: [{ contaId: 'r-aluguel', mes: atual, status: 'pago' }],
     categorias: [...CATEGORIAS_PADRAO],
+    acertos: [],
   };
 }

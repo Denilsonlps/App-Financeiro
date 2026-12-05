@@ -105,7 +105,24 @@ describe('resumo, acerto e projeção', () => {
 
   it('calcula o acerto do casal', () => {
     // Denilson pagou a fatura do Nubank dele (cota Hev 5000); Hev pagou o aluguel (cota Den 100000)
-    expect(acertoCasal(s, '2026-11').saldo).toBe(5000 - 100000);
+    const a = acertoCasal(s, '2026-11');
+    expect(a.saldo).toBe(5000 - 100000);
+    expect(a.restante).toBe(a.saldo);
+  });
+
+  it('transferências registradas abatem o acerto', () => {
+    const comTransf: AppState = {
+      ...s,
+      acertos: [
+        { id: 't1', mes: '2026-11', data: '2026-11-05', de: 'denilson', para: 'hevellyn', valor: 60000 },
+        { id: 't2', mes: '2026-11', data: '2026-11-20', de: 'denilson', para: 'hevellyn', valor: 35000 },
+        { id: 't3', mes: '2026-12', data: '2026-12-02', de: 'hevellyn', para: 'denilson', valor: 999 },
+      ],
+    };
+    const a = acertoCasal(comTransf, '2026-11');
+    expect(a.transferencias.map((t) => t.id)).toEqual(['t1', 't2']);
+    expect(a.transferido).toBe(-95000);
+    expect(a.restante).toBe(0);
   });
 
   it('projeta respeitando o fim da recorrente', () => {

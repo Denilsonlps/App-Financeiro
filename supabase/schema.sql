@@ -209,6 +209,20 @@ create table categorias (
   primary key (lar_id, nome)
 );
 
+-- Transferências entre o casal para quitar o acerto do mês
+create table acertos (
+  lar_id      uuid not null references lares(id) on delete cascade,
+  id          text not null,
+  mes         mes not null,
+  data        date not null,
+  de          integrante not null,
+  para        integrante not null,
+  valor       bigint not null check (valor > 0),
+  observacao  text,
+  primary key (lar_id, id),
+  check (de <> para)
+);
+
 -- Segurança (RLS) ---------------------------------------------------------
 alter table lares enable row level security;
 alter table membros enable row level security;
@@ -219,7 +233,7 @@ create policy "membro vê os membros" on membros for select to authenticated usi
 do $$
 declare t text;
 begin
-  foreach t in array array['pessoas', 'cartoes', 'compras', 'lancamentos', 'gastos', 'recorrentes', 'pagamentos_recorrentes', 'categorias']
+  foreach t in array array['pessoas', 'cartoes', 'compras', 'lancamentos', 'gastos', 'recorrentes', 'pagamentos_recorrentes', 'categorias', 'acertos']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('create policy "dados do próprio lar" on %I for all to authenticated using (eh_membro(lar_id)) with check (eh_membro(lar_id))', t);
@@ -234,4 +248,4 @@ grant execute on function eh_membro(uuid), criar_lar(text), entrar_no_lar(text),
 
 -- Tempo real: avisa os outros aparelhos quando algo muda ------------------
 alter publication supabase_realtime add table
-  pessoas, cartoes, compras, lancamentos, gastos, recorrentes, pagamentos_recorrentes, categorias;
+  pessoas, cartoes, compras, lancamentos, gastos, recorrentes, pagamentos_recorrentes, categorias, acertos;

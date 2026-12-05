@@ -1,5 +1,6 @@
 /** Todas as mutações do estado. Cada ação é síncrona e persiste no LocalStorage. */
 import type {
+  Acerto,
   AppState,
   Cartao,
   Compra,
@@ -11,7 +12,7 @@ import type {
   StatusPagamento,
 } from '@/types';
 import { gerarLancamentos, ratear } from '@/lib/finance';
-import { setState, getState } from './store';
+import { setState, getState, normalizarEstado } from './store';
 import { estadoDemo, estadoVazio } from './seed';
 
 const substituir = <T extends { id: Id }>(lista: T[], item: T) =>
@@ -144,6 +145,16 @@ export function definirPagamentoRecorrente(contaId: Id, mes: Mes, status: Status
   setState((s) => ({ ...s, pagamentosRecorrentes: upsertPagamento(s.pagamentosRecorrentes, contaId, mes, status, valorReal) }));
 }
 
+// ------------------------------------------------------------ Acerto do casal
+
+export function salvarAcerto(a: Acerto) {
+  setState((s) => ({ ...s, acertos: substituir(s.acertos, a) }));
+}
+
+export function removerAcerto(id: Id) {
+  setState((s) => ({ ...s, acertos: s.acertos.filter((a) => a.id !== id) }));
+}
+
 // ------------------------------------------------------------ Backup
 
 export function exportarJSON(): string {
@@ -154,7 +165,7 @@ export function importarJSON(texto: string): string | null {
   try {
     const s = JSON.parse(texto) as AppState;
     if (s.versao !== 1 || !Array.isArray(s.cartoes) || !Array.isArray(s.lancamentos)) return 'Arquivo não reconhecido.';
-    setState(() => s);
+    setState(() => normalizarEstado(s));
     return null;
   } catch {
     return 'JSON inválido.';

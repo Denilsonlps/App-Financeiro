@@ -6,7 +6,7 @@
  * servidor com o estado atual e gera só os upserts/deletes necessários.
  * Assim as ações (`actions.ts`) continuam síncronas e sem saber da nuvem.
  */
-import type { AppState, Cartao, Compra, ContaRecorrente, GastoAvulso, Lancamento, PagamentoRecorrente, Pessoa } from '@/types';
+import type { Acerto, AppState, Cartao, Compra, ContaRecorrente, GastoAvulso, Lancamento, PagamentoRecorrente, Pessoa } from '@/types';
 
 export type Linha = Record<string, unknown>;
 
@@ -96,6 +96,7 @@ export const TABELAS: Tabela<never>[] = [
     paraLinha: (p: PagamentoRecorrente) => linhaGenerica(p, ['contaId', 'mes', 'status', 'valorReal']),
     deLinha: (l: Linha) => objetoGenerico<PagamentoRecorrente>(l),
   } as Tabela<PagamentoRecorrente>,
+  generica<Acerto>('acertos', 'acertos', ['id', 'mes', 'data', 'de', 'para', 'valor', 'observacao']),
 ] as Tabela<never>[];
 
 /** JSON com chaves ordenadas, para comparar linhas independente da ordem dos campos. */
@@ -153,6 +154,7 @@ export function montarEstado(linhas: Record<string, Linha[]>): AppState {
     recorrentes: [],
     pagamentosRecorrentes: [],
     categorias: [],
+    acertos: [],
   };
   for (const t of TABELAS) {
     let ls = linhas[t.nome] ?? [];

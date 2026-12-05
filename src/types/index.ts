@@ -123,6 +123,17 @@ export interface PagamentoRecorrente {
   valorReal?: Centavos;
 }
 
+/** Transferência entre o casal para quitar o acerto de um mês. */
+export interface Acerto {
+  id: Id;
+  mes: Mes; // mês do acerto que está sendo quitado
+  data: DataISO; // quando a transferência foi feita
+  de: Integrante;
+  para: Integrante;
+  valor: Centavos;
+  observacao?: string;
+}
+
 export interface AppState {
   versao: 1;
   pessoas: Pessoa[];
@@ -133,4 +144,5 @@ export interface AppState {
   recorrentes: ContaRecorrente[];
   pagamentosRecorrentes: PagamentoRecorrente[];
   categorias: string[];
+  acertos: Acerto[];
 }

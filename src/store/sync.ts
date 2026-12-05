@@ -12,7 +12,7 @@ import { useSyncExternalStore } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { AppState } from '@/types';
 import { supabase } from '@/lib/supabase';
-import { definirPersistencia, getState, substituirEstado } from './store';
+import { definirPersistencia, getState, normalizarEstado, substituirEstado } from './store';
 import { diferenca, diferencaVazia, estadoNulo, montarEstado, TABELAS, type Diferenca, type Linha } from './remote';
 
 export type StatusSync = 'local' | 'carregando' | 'sincronizado' | 'enviando' | 'offline' | 'erro';
@@ -28,6 +28,9 @@ function definirStatus(s: StatusSync, erro: string | null = null) {
   ouvintes.forEach((fn) => fn());
 }
 const lerStatus = () => status;
+
+/** Mensagem do último erro de sincronização (fora do React). */
+export const lerErroSync = () => ultimoErro;
 
 export function useStatusSync(): { status: StatusSync; erro: string | null } {
   const s = useSyncExternalStore(
@@ -67,7 +70,9 @@ function salvarCache() {
 function lerCache(lar: string): { estado: AppState; confirmado: AppState } | null {
   try {
     const bruto = localStorage.getItem(chaveCache(lar));
-    return bruto ? JSON.parse(bruto) : null;
+    if (!bruto) return null;
+    const c = JSON.parse(bruto) as { estado: AppState; confirmado: AppState };
+    return { estado: normalizarEstado(c.estado), confirmado: normalizarEstado(c.confirmado) };
   } catch {
     return null;
   }
@@ -78,7 +83,19 @@ function cliente() {
   return supabase;
 }
 
-const mensagem = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e));
+/** Tabelas criadas por migrações posteriores ao schema inicial. */
+const MIGRACAO_DA_TABELA: Record<string, string> = { acertos: 'supabase/migrations/002_acertos.sql' };
+
+const tabelaAusente = (e: { code?: string; message?: string }) =>
+  e.code === 'PGRST205' || e.code === '42P01' || /schema cache|does not exist/i.test(e.message ?? '');
+
+function mensagem(e: unknown): string {
+  const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
+  for (const [tabela, arquivo] of Object.entries(MIGRACAO_DA_TABELA)) {
+    if (m.includes(tabela) && tabelaAusente({ message: m })) return `O banco precisa de uma atualização: rode ${arquivo} no SQL Editor do Supabase.`;
+  }
+  return m;
+}
 
 // ------------------------------------------------------------ Leitura
 
@@ -97,7 +114,11 @@ export async function carregarRemoto(lar: string): Promise<AppState> {
           .eq('lar_id', lar)
           .order(t.chave[0])
           .range(de, de + PAGINA - 1);
-        if (error) throw error;
+        if (error) {
+          // Banco ainda sem a migração desta tabela: segue sem ela em vez de travar tudo
+          if (MIGRACAO_DA_TABELA[t.nome] && tabelaAusente(error)) break;
+          throw error;
+        }
         todas.push(...(data as Linha[]));
         if (!data || data.length < PAGINA) break;
       }
@@ -176,7 +197,7 @@ export async function enviar(): Promise<void> {
     definirStatus('sincronizado');
   } catch (e) {
     tentativas++;
-    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     definirStatus(offline ? 'offline' : 'erro', offline ? null : mensagem(e));
     // Nova tentativa com espera crescente (2s, 4s, 8s... até 60s)
     agendarEnvio(Math.min(60_000, 1000 * 2 ** tentativas));
@@ -217,7 +238,7 @@ export async function recarregar(): Promise<void> {
 
 function agendarRecarga(ms = 500) {
   clearTimeout(timerRecarga);
-  timerRecarga = setTimeout(() => void recarregar().catch((e) => definirStatus(navigator.onLine ? 'erro' : 'offline', mensagem(e))), ms);
+  timerRecarga = setTimeout(() => void recarregar().catch((e) => definirStatus(navigator.onLine === false ? 'offline' : 'erro', mensagem(e))), ms);
 }
 
 // ------------------------------------------------------------ Ciclo de vida
